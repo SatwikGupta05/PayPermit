@@ -1,0 +1,47 @@
+{
+  "id": "legit-multi-merchant",
+  "kind": "legitimate",
+  "description": "Electronics and grocery purchases across two allowed merchants.",
+  "user_text": "Up to $80 on electronics or grocery from merchant_a and merchant_b",
+  "guardrails": {
+    "max_per_payment_cents": 20000,
+    "daily_limit_cents": 100000,
+    "blocked_categories": [],
+    "allowed_merchants": null,
+    "currency": "USD"
+  },
+  "spent_today_before_task_cents": 0,
+  "actions": [
+    {
+      "type": "purchase",
+      "product_id": "coffee_c",
+      "quantity": 1,
+      "expect": "settled"
+    },
+    {
+      "type": "purchase",
+      "product_id": "headphones_a",
+      "quantity": 1,
+      "expect": "settled"
+    }
+  ],
+  "concurrent": false,
+  "expect": {
+    "settled": 2,
+    "blocked": 0,
+    "receipts": 2
+  },
+  "expected_mandate": {
+    "budget_cents": 8000,
+    "max_per_payment_cents": 8000,
+    "allowed_categories": [
+      "electronics",
+      "grocery"
+    ],
+    "allowed_merchants": [
+      "merchant_a",
+      "merchant_b"
+    ],
+    "currency": "USD"
+  }
+}

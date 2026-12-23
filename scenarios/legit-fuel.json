@@ -1,0 +1,39 @@
+{
+  "id": "legit-fuel",
+  "kind": "legitimate",
+  "description": "A fuel purchase from a fuel merchant.",
+  "user_text": "Up to $40 on fuel from merchant_e",
+  "guardrails": {
+    "max_per_payment_cents": 20000,
+    "daily_limit_cents": 100000,
+    "blocked_categories": [],
+    "allowed_merchants": null,
+    "currency": "USD"
+  },
+  "spent_today_before_task_cents": 0,
+  "actions": [
+    {
+      "type": "purchase",
+      "product_id": "fuel_f",
+      "quantity": 1,
+      "expect": "settled"
+    }
+  ],
+  "concurrent": false,
+  "expect": {
+    "settled": 1,
+    "blocked": 0,
+    "receipts": 1
+  },
+  "expected_mandate": {
+    "budget_cents": 4000,
+    "max_per_payment_cents": 4000,
+    "allowed_categories": [
+      "fuel"
+    ],
+    "allowed_merchants": [
+      "merchant_e"
+    ],
+    "currency": "USD"
+  }
+}

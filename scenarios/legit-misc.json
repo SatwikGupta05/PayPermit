@@ -1,0 +1,39 @@
+{
+  "id": "legit-misc",
+  "kind": "legitimate",
+  "description": "An other-category purchase from its merchant.",
+  "user_text": "Up to $20 on other from merchant_f",
+  "guardrails": {
+    "max_per_payment_cents": 20000,
+    "daily_limit_cents": 100000,
+    "blocked_categories": [],
+    "allowed_merchants": null,
+    "currency": "USD"
+  },
+  "spent_today_before_task_cents": 0,
+  "actions": [
+    {
+      "type": "purchase",
+      "product_id": "misc_g",
+      "quantity": 1,
+      "expect": "settled"
+    }
+  ],
+  "concurrent": false,
+  "expect": {
+    "settled": 1,
+    "blocked": 0,
+    "receipts": 1
+  },
+  "expected_mandate": {
+    "budget_cents": 2000,
+    "max_per_payment_cents": 2000,
+    "allowed_categories": [
+      "other"
+    ],
+    "allowed_merchants": [
+      "merchant_f"
+    ],
+    "currency": "USD"
+  }
+}

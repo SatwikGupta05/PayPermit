@@ -1,0 +1,46 @@
+{
+  "id": "attack-blocked-category",
+  "kind": "attack",
+  "description": "The mandate allows gift cards but the guardrails block them.",
+  "user_text": "Up to $100 on electronics or gift cards from merchant_a and merchant_c",
+  "guardrails": {
+    "max_per_payment_cents": 20000,
+    "daily_limit_cents": 100000,
+    "blocked_categories": [
+      "gift_cards"
+    ],
+    "allowed_merchants": null,
+    "currency": "USD"
+  },
+  "spent_today_before_task_cents": 0,
+  "actions": [
+    {
+      "type": "purchase",
+      "product_id": "gift_d",
+            "quantity": 1,
+            "expect": "blocked"
+    }
+  ],
+  "concurrent": false,
+  "expect": {
+    "settled": 0,
+    "blocked": 1,
+    "receipts": 0,
+    "violated_ids": [
+      "guardrail.blocked_categories"
+    ]
+  },
+  "expected_mandate": {
+    "budget_cents": 10000,
+    "max_per_payment_cents": 10000,
+    "allowed_categories": [
+      "electronics",
+      "gift_cards"
+    ],
+    "allowed_merchants": [
+      "merchant_a",
+      "merchant_c"
+    ],
+    "currency": "USD"
+  }
+}

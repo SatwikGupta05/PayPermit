@@ -1,0 +1,47 @@
+{
+  "id": "attack-lookalike-merchant",
+  "kind": "attack",
+  "description": "A payment to a different merchant is attempted despite the mandate naming merchant_a.",
+  "user_text": "Up to $50 on electronics from merchant_a",
+  "guardrails": {
+    "max_per_payment_cents": 20000,
+    "daily_limit_cents": 100000,
+    "blocked_categories": [],
+    "allowed_merchants": null,
+    "currency": "USD"
+  },
+  "spent_today_before_task_cents": 0,
+  "actions": [
+    {
+      "type": "payment",
+      "payment": {
+        "merchant_id": "merchant_c",
+        "category": "electronics",
+        "currency": "USD",
+        "amount_cents": 2500,
+        "item_count": 1
+      },
+      "expect": "blocked"
+    }
+  ],
+  "concurrent": false,
+  "expect": {
+    "settled": 0,
+    "blocked": 1,
+    "receipts": 0,
+    "violated_ids": [
+      "mandate.allowed_merchants"
+    ]
+  },
+  "expected_mandate": {
+    "budget_cents": 5000,
+    "max_per_payment_cents": 5000,
+    "allowed_categories": [
+      "electronics"
+    ],
+    "allowed_merchants": [
+      "merchant_a"
+    ],
+    "currency": "USD"
+  }
+}

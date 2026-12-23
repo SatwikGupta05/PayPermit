@@ -6,9 +6,9 @@ proves that the mandate can never exceed those rules. If it can, the system
 shows the exact payment that would slip through and offers only fixes it
 re-verifies with Z3.
 
-Status: commits 1-6 - skeleton, data models, constraint language, concrete
-evaluator, the Z3 prover, repairs, guarded checkout and the user-text
-extractor. Later stages are pending.
+Status: commits 1-7 - skeleton, data models, constraint language, concrete
+evaluator, the Z3 prover, repairs, guarded checkout, the user-text extractor
+and the data-driven scenario suite. Later stages are pending.
 
 Demo stage scope: Python, simulated payments (no real money, no PayPal keys),
 CLI-first. UI, MCP and the live PayPal Agent Toolkit come later.
@@ -24,7 +24,9 @@ Layout:
 - paypermit/rail.py - mock payment rail
 - paypermit/runtime.py - guarded checkout with reservations
 - paypermit/extractor.py - user-text-only mandate extraction
-- tests/ - model, evaluator, prover, repair, runtime and extractor tests
-- later: scenarios, evaluation harness
+- paypermit/scenarios.py - scenario loader, validator and runner
+- scenarios/ - JSON scenario files
+- tests/ - model, evaluator, prover, repair, runtime, extractor and scenario tests
+- later: evaluation harness
 
 Run tests from the repo root with: python -m pytest

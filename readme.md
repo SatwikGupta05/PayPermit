@@ -6,8 +6,8 @@ proves that the mandate can never exceed those rules. If it can, the system
 shows the exact payment that would slip through and offers only fixes it
 re-verifies with Z3.
 
-Status: commit 1 - repository skeleton and core data models. No decision logic
-yet.
+Status: commits 1-2 - skeleton, data models, constraint language and concrete
+evaluator. The Z3 prover and later stages are pending.
 
 Demo stage scope: Python, simulated payments (no real money, no PayPal keys),
 CLI-first. UI, MCP and the live PayPal Agent Toolkit come later.
@@ -15,8 +15,9 @@ CLI-first. UI, MCP and the live PayPal Agent Toolkit come later.
 Layout:
 
 - paypermit/types.py - value models and the constraint AST
-- tests/ - smoke tests
-- later: concrete evaluator, Z3 prover, repairs, runtime checkout, scenarios,
-  evaluation harness
+- paypermit/constraint.py - builders for the constraint AST
+- paypermit/evaluate.py - concrete per-payment evaluator
+- tests/ - model and evaluator tests
+- later: Z3 prover, repairs, runtime checkout, scenarios, evaluation harness
 
 Run tests from the repo root with: python -m pytest

@@ -1,0 +1,8 @@
+/* Tillana (Devanagari + Latin), bundled from tegaki/fonts/tillana. */
+@font-face {
+  font-family: "Tillana";
+  src: url("/fonts/tillana/tillana.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

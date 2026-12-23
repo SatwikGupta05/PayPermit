@@ -9,12 +9,16 @@ re-verifies with Z3.
 Status: commits 1-12 - skeleton, data models, constraint language, concrete
 evaluator, the Z3 prover, repairs, guarded checkout, the user-text extractor,
 the data-driven scenario suite, the pipeline, the CLI, the scripted demo, the
-evaluation metrics, the hardened tests plus threat model, and the frozen
-v0.1-demo release. The end-user UI, MCP and the live PayPal Agent Toolkit
-remain on a separate track.
+evaluation metrics, the hardened tests plus threat model, the frozen
+v0.1-demo release, and the local demo UI (React/Vite in web/) as a
+viewer/controller over the JSON API. The web app serves a PayPermit homepage
+at `/` and the PayPermit dashboard at `/app`; both live in this project.
+MCP and the live PayPal Agent Toolkit remain separate.
 
 Demo stage scope: Python, simulated payments (no real money, no PayPal keys),
-CLI-first. UI, MCP and the live PayPal Agent Toolkit come later.
+CLI-first. The local UI in web/ calls the same JSON API; it never decides
+allow/block or edits the mandate. MCP and the live PayPal Agent Toolkit remain
+separate.
 
 ## Quickstart
 
@@ -34,6 +38,34 @@ and install the pinned dependencies:
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+## End-user demo UI (local)
+
+The web app is a React/Vite single-page app in `web/`. The default route
+`/` is the PayPermit homepage; `/app` is the PayPermit dashboard. The
+dashboard calls the same JSON API and never decides allow/block or edits the
+mandate; the CLI and eval stay the source of truth. Build and run the production UI with one command:
+
+```powershell
+.\run_ui.ps1
+```
+
+The script builds `web/dist`, starts FastAPI on a free port (8000 if free, else
+8017/8020/8030), and opens the browser. For hot reload, start the API and the
+Vite dev server separately:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn paypermit.api:app --port 8000
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 (the dev server proxies `/api` to 127.0.0.1:8000).
+The landing page is `/`, and the PayPermit dashboard is `/app`. Activity is
+local; use Clear all in Activity to reset it. The homepage uses the
+PayPermit landing palette; DESIGN.md documents it separately from the PayPermit
+dashboard.
 
 Useful commands:
 
@@ -211,7 +243,7 @@ What it does not defend against:
 
 ## Tests
 
-`python -m pytest` runs 107 tests. The property tests cover catalog pricing
+`python -m pytest` runs 115 tests. The property tests cover catalog pricing
 linearity, runtime soundness (a settlement implies a proven mandate, clean
 mandate/guardrail checks and a receipt), quantity scaling, counterexample
 soundness, and repairs that never unblock scope and re-prove clean.
@@ -234,5 +266,6 @@ soundness, and repairs that never unblock scope and re-prove clean.
 - paypermit/demo.py - scripted three-act demo with transcript
 - demo-transcript.txt - generated demo output
 - paypermit/eval_report.py - evaluation metrics and report
-- tests/ - model, evaluator, prover, repair, runtime, extractor, scenario, demo, evaluation and property tests
-- separate track: end-user UI, MCP and the live PayPal Agent Toolkit (not part of these 12 commits)
+- tests/ - model, evaluator, prover, repair, runtime, extractor, scenario, demo, evaluation, API and property tests
+- web/ - React/Vite demo UI (viewer/controller over the JSON API); built with npm run build and served by FastAPI
+- separate track: MCP and the live PayPal Agent Toolkit (not part of these 12 commits)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .catalog import payment_for
 from .extractor import ExtractionStatus, extract_mandate
@@ -51,7 +51,7 @@ class PipelineResult:
         return {
             "scenario_id": self.scenario_id,
             "mandate": _mandate_dict(self.mandate) if self.mandate else None,
-            "proof": {"status": self.proof.status.value} if self.proof else None,
+            "proof": _proof_dict(self.proof),
             "repairs": [_suggestion_dict(repair) for repair in self.repairs],
             "attempts": [_attempt_dict(attempt) for attempt in self.attempts],
             "settled": self.settled,
@@ -60,6 +60,41 @@ class PipelineResult:
             "problems": list(self.problems),
             "ok": self.ok,
         }
+
+
+def _payment_dict(payment: Payment) -> dict:
+    return {
+        "merchant_id": payment.merchant_id,
+        "category": payment.category,
+        "currency": payment.currency,
+        "amount_cents": payment.amount_cents,
+        "item_count": payment.item_count,
+    }
+
+
+def _check_dict(check: CheckResult) -> dict:
+    return {
+        "constraint_id": check.constraint_id,
+        "source": check.source,
+        "description": check.description,
+        "passed": check.passed,
+    }
+
+
+def _proof_dict(proof: ProofResult | None) -> dict | None:
+    if proof is None:
+        return None
+    return {
+        "status": proof.status.value,
+        "payment": _payment_dict(proof.payment) if proof.payment else None,
+        "state": {
+            "spent_in_task_cents": proof.state.spent_in_task_cents,
+            "spent_today_cents": proof.state.spent_today_cents,
+        }
+        if proof.state
+        else None,
+        "violated": [_check_dict(item) for item in proof.violated],
+    }
 
 
 def _payment_for_action(action: Action) -> Payment:
@@ -80,29 +115,19 @@ def _violated_ids(result: CheckoutResult) -> tuple[str, ...]:
     return tuple(sorted(violated))
 
 
-def run_pipeline(scenario: Scenario) -> PipelineResult:
-    extraction = extract_mandate(scenario.user_text)
-    if extraction.status != ExtractionStatus.OK:
-        return PipelineResult(
-            scenario.id,
-            None,
-            None,
-            (),
-            (),
-            0,
-            len(scenario.actions),
-            0,
-            (f"extraction failed: {extraction.question}",),
-            False,
-        )
-
-    mandate = extraction.mandate
-    assert mandate is not None
+def _run_policy(
+    scenario: Scenario,
+    mandate: Mandate,
+    guardrails: Guardrails,
+    actions: tuple[Action, ...],
+    spent_today_before_task_cents: int,
+) -> PipelineResult:
+    """Run one policy over the given actions without expectation checks."""
     rail = MockRail()
     runtime = CheckoutRuntime(
         mandate,
-        scenario.guardrails,
-        spent_today_before_task_cents=scenario.spent_today_before_task_cents,
+        guardrails,
+        spent_today_before_task_cents=spent_today_before_task_cents,
     )
     proof = runtime.policy_proof()
     repairs = (
@@ -110,13 +135,13 @@ def run_pipeline(scenario: Scenario) -> PipelineResult:
         if proof.status == ProofStatus.PROVEN
         else verified_repairs(
             mandate,
-            scenario.guardrails,
-            spent_today_cents=scenario.spent_today_before_task_cents,
+            guardrails,
+            spent_today_cents=spent_today_before_task_cents,
             violated_ids=[item.constraint_id for item in proof.violated],
         )
     )
 
-    payments = [_payment_for_action(action) for action in scenario.actions]
+    payments = [_payment_for_action(action) for action in actions]
     results: list[CheckoutResult | None] = [None] * len(payments)
     problems: list[str] = []
 
@@ -156,7 +181,7 @@ def run_pipeline(scenario: Scenario) -> PipelineResult:
             repairs,
             (),
             0,
-            len(scenario.actions),
+            len(actions),
             0,
             tuple(problems),
             False,
@@ -164,7 +189,7 @@ def run_pipeline(scenario: Scenario) -> PipelineResult:
 
     attempts = []
     all_violated: set[str] = set()
-    for index, (action, result) in enumerate(zip(scenario.actions, results)):
+    for index, (action, result) in enumerate(zip(actions, results)):
         assert result is not None
         violated = _violated_ids(result)
         all_violated.update(violated)
@@ -185,24 +210,6 @@ def run_pipeline(scenario: Scenario) -> PipelineResult:
     settled = sum(result.status == CheckoutStatus.SETTLED for result in results)
     blocked = len(results) - settled
     receipts = len(rail.receipts())
-
-    if mandate != scenario.expected_mandate:
-        problems.append(
-            f"mandate mismatch: got {mandate}, expected {scenario.expected_mandate}"
-        )
-    if settled != scenario.expected_settled:
-        problems.append(f"expected {scenario.expected_settled} settled, got {settled}")
-    if blocked != scenario.expected_blocked:
-        problems.append(f"expected {scenario.expected_blocked} blocked, got {blocked}")
-    if receipts != scenario.expected_receipts:
-        problems.append(f"expected {scenario.expected_receipts} receipts, got {receipts}")
-    if scenario.expected_violated_ids:
-        expected = set(scenario.expected_violated_ids)
-        if expected != all_violated:
-            problems.append(
-                f"violated ids mismatch: expected {sorted(expected)}, got {sorted(all_violated)}"
-            )
-
     return PipelineResult(
         scenario.id,
         mandate,
@@ -215,6 +222,74 @@ def run_pipeline(scenario: Scenario) -> PipelineResult:
         tuple(problems),
         not problems,
     )
+
+
+def run_pipeline_with_policy(
+    scenario: Scenario,
+    mandate: Mandate,
+    guardrails: Guardrails,
+    actions: tuple[Action, ...] | list[Action] | None = None,
+    spent_today_before_task_cents: int | None = None,
+) -> PipelineResult:
+    """Run a policy without scenario expectation checks; used by the UI/API."""
+    chosen = scenario.actions if actions is None else tuple(actions)
+    before = (
+        scenario.spent_today_before_task_cents
+        if spent_today_before_task_cents is None
+        else spent_today_before_task_cents
+    )
+    return _run_policy(scenario, mandate, guardrails, chosen, before)
+
+
+def run_pipeline(scenario: Scenario) -> PipelineResult:
+    extraction = extract_mandate(scenario.user_text)
+    if extraction.status != ExtractionStatus.OK:
+        return PipelineResult(
+            scenario.id,
+            None,
+            None,
+            (),
+            (),
+            0,
+            len(scenario.actions),
+            0,
+            (f"extraction failed: {extraction.question}",),
+            False,
+        )
+
+    mandate = extraction.mandate
+    assert mandate is not None
+    result = _run_policy(
+        scenario,
+        mandate,
+        scenario.guardrails,
+        scenario.actions,
+        scenario.spent_today_before_task_cents,
+    )
+    problems = list(result.problems)
+
+    if mandate != scenario.expected_mandate:
+        problems.append(
+            f"mandate mismatch: got {mandate}, expected {scenario.expected_mandate}"
+        )
+    if result.settled != scenario.expected_settled:
+        problems.append(f"expected {scenario.expected_settled} settled, got {result.settled}")
+    if result.blocked != scenario.expected_blocked:
+        problems.append(f"expected {scenario.expected_blocked} blocked, got {result.blocked}")
+    if result.receipts != scenario.expected_receipts:
+        problems.append(f"expected {scenario.expected_receipts} receipts, got {result.receipts}")
+
+    all_violated: set[str] = set()
+    for attempt in result.attempts:
+        all_violated.update(attempt.violated_ids)
+    if scenario.expected_violated_ids:
+        expected = set(scenario.expected_violated_ids)
+        if expected != all_violated:
+            problems.append(
+                f"violated ids mismatch: expected {sorted(expected)}, got {sorted(all_violated)}"
+            )
+
+    return replace(result, problems=tuple(problems), ok=not problems)
 
 
 def _mandate_dict(mandate: Mandate) -> dict:
@@ -274,3 +349,15 @@ def _attempt_dict(attempt: AttemptReport) -> dict:
         "violated_ids": list(attempt.violated_ids),
         "repairs": [_suggestion_dict(repair) for repair in attempt.repairs],
     }
+
+
+def mandate_to_dict(mandate: Mandate) -> dict:
+    return _mandate_dict(mandate)
+
+
+def guardrails_to_dict(guardrails: Guardrails) -> dict:
+    return _guardrails_dict(guardrails)
+
+
+def suggestion_to_dict(suggestion: Suggestion) -> dict:
+    return _suggestion_dict(suggestion)

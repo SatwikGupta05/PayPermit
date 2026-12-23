@@ -1,2 +1,4 @@
 z3-solver==4.16.0.0
 pytest==8.4.2
+fastapi==0.168.4
+uvicorn[standard]==0.58.0

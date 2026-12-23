@@ -7,3 +7,12 @@ venv/
 .data/
 *.log
 docs/
+.agent/
+.claude/
+.agents/
+.gemini/
+.opencode/
+web/node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo

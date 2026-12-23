@@ -296,6 +296,17 @@ def parse_scenario(raw: Any, source: str) -> Scenario:
     )
 
 
+def load_scenario(path: str | Path) -> Scenario:
+    file_path = Path(path)
+    try:
+        raw = json.loads(file_path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ScenarioError(f"{file_path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ScenarioError(f"{file_path}: invalid JSON: {exc}") from exc
+    return parse_scenario(raw, file_path.name)
+
+
 def load_scenarios(directory: str | Path) -> tuple[Scenario, ...]:
     dir_path = Path(directory)
     files = sorted(dir_path.glob("*.json"))

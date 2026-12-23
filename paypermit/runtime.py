@@ -94,6 +94,10 @@ class CheckoutRuntime:
         with self._lock:
             return self._reserved_cents
 
+    def policy_proof(self) -> ProofResult:
+        with self._lock:
+            return self._ensure_proof()
+
     def update_policy(
         self, mandate: Mandate, guardrails: Guardrails
     ) -> ProofResult:

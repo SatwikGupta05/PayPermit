@@ -6,9 +6,10 @@ proves that the mandate can never exceed those rules. If it can, the system
 shows the exact payment that would slip through and offers only fixes it
 re-verifies with Z3.
 
-Status: commits 1-7 - skeleton, data models, constraint language, concrete
-evaluator, the Z3 prover, repairs, guarded checkout, the user-text extractor
-and the data-driven scenario suite. Later stages are pending.
+Status: commits 1-8 - skeleton, data models, constraint language, concrete
+evaluator, the Z3 prover, repairs, guarded checkout, the user-text extractor,
+the data-driven scenario suite, the pipeline and the CLI. Later stages are
+pending.
 
 Demo stage scope: Python, simulated payments (no real money, no PayPal keys),
 CLI-first. UI, MCP and the live PayPal Agent Toolkit come later.

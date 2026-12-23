@@ -6,11 +6,12 @@ proves that the mandate can never exceed those rules. If it can, the system
 shows the exact payment that would slip through and offers only fixes it
 re-verifies with Z3.
 
-Status: commits 1-11 - skeleton, data models, constraint language, concrete
+Status: commits 1-12 - skeleton, data models, constraint language, concrete
 evaluator, the Z3 prover, repairs, guarded checkout, the user-text extractor,
 the data-driven scenario suite, the pipeline, the CLI, the scripted demo, the
-evaluation metrics, and the hardened tests plus threat model. Later stages are
-pending.
+evaluation metrics, the hardened tests plus threat model, and the frozen
+v0.1-demo release. The end-user UI, MCP and the live PayPal Agent Toolkit
+remain on a separate track.
 
 Demo stage scope: Python, simulated payments (no real money, no PayPal keys),
 CLI-first. UI, MCP and the live PayPal Agent Toolkit come later.
@@ -113,6 +114,23 @@ Per-attack-type block rate:
 
 Latency varies by machine. The metrics use the deterministic demo extractor and
 the simulated rail; there is no LLM or rail cost to measure.
+
+## Release v0.1-demo
+
+The demo is frozen at v0.1-demo. The transcript is deterministic: two runs and
+the committed `demo-transcript.txt` are byte-identical. Dependencies are pinned
+to the tested versions (z3-solver 4.16.0.0, pytest 8.4.2). A clean-room copy
+of the project, run with a fresh interpreter, passes the full suite and
+reproduces the transcript and the frozen metrics (17 scenarios, 14 settled,
+7 blocked, 14 receipts, 0.0% false positives, 70.0% attack block rate).
+
+To commit and tag:
+
+```powershell
+git add -A
+git commit -m "freeze the demo and tag v0.1-demo"
+git tag -a v0.1-demo -m "PayPermit v0.1-demo"
+```
 
 ## Architecture
 
@@ -217,4 +235,4 @@ soundness, and repairs that never unblock scope and re-prove clean.
 - demo-transcript.txt - generated demo output
 - paypermit/eval_report.py - evaluation metrics and report
 - tests/ - model, evaluator, prover, repair, runtime, extractor, scenario, demo, evaluation and property tests
-- later: freeze the demo and tag v0.1-demo (commit 12)
+- separate track: end-user UI, MCP and the live PayPal Agent Toolkit (not part of these 12 commits)

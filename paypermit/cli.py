@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .eval_report import run_evaluation
 from .pipeline import PipelineResult, run_pipeline
 from .scenarios import load_scenario, load_scenarios
 
@@ -99,6 +100,19 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print JSON instead of text",
     )
+
+    metrics = subparsers.add_parser("metrics", help="evaluation metrics table")
+    metrics.add_argument(
+        "--dir",
+        type=Path,
+        default=DEFAULT_SCENARIOS,
+        help="directory containing scenario JSON files",
+    )
+    metrics.add_argument(
+        "--json",
+        action="store_true",
+        help="print JSON instead of text",
+    )
     return parser
 
 
@@ -155,6 +169,18 @@ def main(argv: list[str] | None = None) -> int:
                 print(format_result(result))
                 print()
         return 0 if all(result.ok for result in results) else 1
+
+    if args.command == "metrics":
+        try:
+            report = run_evaluation(args.dir)
+        except (OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(report.to_dict(), indent=2))
+        else:
+            print(report.table)
+        return 0 if report.ok else 1
 
     return 2
 

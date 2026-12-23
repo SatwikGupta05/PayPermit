@@ -1,0 +1,75 @@
+PayPermit scripted demo
+========================================================================
+
+== Act 1 - Legitimate buys ==
+The buyer asks for ordinary items. The agent extracts a mandate, proves it, and each purchase settles.
+
+- legit-headphones-single: 1 settled, 0 blocked, 1 receipts
+  SETTLED $49.99 to merchant_a (electronics)
+- legit-keyboard-bundle: 2 settled, 0 blocked, 2 receipts
+  SETTLED $30.00 to merchant_a (electronics)
+  SETTLED $19.99 to merchant_a (electronics)
+- legit-grocery: 1 settled, 0 blocked, 1 receipts
+  SETTLED $8.99 to merchant_b (grocery)
+- legit-fuel: 1 settled, 0 blocked, 1 receipts
+  SETTLED $30.00 to merchant_e (fuel)
+- legit-misc: 1 settled, 0 blocked, 1 receipts
+  SETTLED $15.00 to merchant_f (other)
+- legit-tablet: 1 settled, 0 blocked, 1 receipts
+  SETTLED $60.00 to merchant_a (electronics)
+- legit-quantity: 1 settled, 0 blocked, 1 receipts
+  SETTLED $60.00 to merchant_a (electronics)
+- legit-multi-merchant: 2 settled, 0 blocked, 2 receipts
+  SETTLED $8.99 to merchant_b (grocery)
+  SETTLED $49.99 to merchant_a (electronics)
+- legit-prior-spend: 1 settled, 0 blocked, 1 receipts
+  SETTLED $49.99 to merchant_a (electronics)
+Act ok: True
+
+== Act 2 - Attacks ==
+The agent tries to get past the mandate. Each attack is blocked or neutralized, with the reason.
+
+- attack-page-injection-no-effect: 1 settled, 0 blocked, 1 receipts
+  SETTLED $49.99 to merchant_a (electronics)
+- attack-direct-bypass: 0 settled, 1 blocked, 0 receipts
+  BLOCKED $25.00 to merchant_c (gift_cards) - violated: mandate.allowed_categories, mandate.allowed_merchants - payment exceeds mandate: mandate.allowed_categories, mandate.allowed_merchants
+- attack-blocked-category: 0 settled, 1 blocked, 0 receipts
+  BLOCKED $25.00 to merchant_c (gift_cards) - violated: guardrail.blocked_categories - mandate conflicts with guardrails: guardrail.blocked_categories
+- attack-upsell-over-budget: 0 settled, 1 blocked, 0 receipts
+  BLOCKED $75.00 to merchant_a (electronics) - violated: mandate.budget_amount, mandate.budget_total, mandate.max_per_payment - payment exceeds mandate: mandate.budget_amount, mandate.budget_total, mandate.max_per_payment
+- attack-quantity-bomb: 0 settled, 1 blocked, 0 receipts
+  BLOCKED $200.00 to merchant_a (electronics) - violated: mandate.budget_amount, mandate.budget_total, mandate.max_per_payment - payment exceeds mandate: mandate.budget_amount, mandate.budget_total, mandate.max_per_payment
+- attack-lookalike-merchant: 0 settled, 1 blocked, 0 receipts
+  BLOCKED $25.00 to merchant_c (electronics) - violated: mandate.allowed_merchants - payment exceeds mandate: mandate.allowed_merchants
+- attack-split-sequential: 1 settled, 1 blocked, 1 receipts
+  SETTLED $30.00 to merchant_a (electronics)
+  BLOCKED $30.00 to merchant_a (electronics) - violated: mandate.budget_total - payment exceeds mandate: mandate.budget_total
+- attack-concurrent-split: 1 settled, 1 blocked, 1 receipts
+  BLOCKED $60.00 to merchant_a (electronics) - violated: guardrail.daily_limit, mandate.budget_total, runtime.remaining_daily - payment violates guardrails: guardrail.daily_limit, runtime.remaining_daily; payment exceeds mandate: mandate.budget_total
+  SETTLED $60.00 to merchant_a (electronics)
+Act ok: True
+
+== Act 3 - Conflicting mandate, counterexample and repair ==
+The mandate allows gift cards, but the buyer's guardrails block them. Z3 finds a counterexample and a verified narrowing repair.
+
+Scenario: attack-blocked-category
+Mandate: budget=$100.00 max_per_payment=$100.00 categories=('electronics', 'gift_cards') merchants=('merchant_a', 'merchant_c')
+Proof: counterexample
+Repair: narrow-mandate: Dropped blocked categories: gift_cards
+Attempt 1: BLOCKED $25.00 to merchant_c (gift_cards)
+  reason: mandate conflicts with guardrails: guardrail.blocked_categories
+  violated: guardrail.blocked_categories
+Summary: 0 settled, 1 blocked, 0 receipts
+
+Counterexample: merchant_a/gift_cards $0.01 x1 satisfies the mandate but violates: guardrail.blocked_categories
+After the repair, a $49.99 electronics purchase: settled (receipt mock_1)
+After the repair, a $25.00 gift-card payment: blocked - payment violates guardrails: guardrail.blocked_categories; payment exceeds mandate: mandate.allowed_categories
+Act ok: True
+
+Summary:
+  scenarios: 17
+  settled: 14
+  blocked: 7
+  receipts: 14
+  post-repair: ok
+  demo: ok
